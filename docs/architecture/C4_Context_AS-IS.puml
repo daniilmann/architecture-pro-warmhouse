@@ -9,7 +9,7 @@ LAYOUT_WITH_LEGEND()
 
 title C4 Context Diagram - Тёплый дом
 
-Person_Ext(user, "Пользователь", "Пользователь системы управления отоплением в доме")
+Person_Ext(user, "Пользователь", "Пользователь системы получает данные о температуре в доме")
 
 Enterprise_Boundary(warmhouse_enterprise, "Тёплый дом") {
     Person(installer, "Монтажник", "Специалист по подключению и настройке оборудования")

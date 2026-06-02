@@ -12,27 +12,27 @@ title C4 Component Diagram - Identity and Access Management
 Container_Ext(ui, "UI", "JavaScript and Vue", "Фронтенд приложение")
 Container_Ext(device_management, "Device Management", "Go and Gin", "Управление устройствами и сценариями")
 ContainerDb_Ext(database, "Database", "PostgreSQL", "СУБД, 1 микросервис 1 БД")
-System_Ext(stdout, "stdout", "Стандартный поток вывода")
+System_Ext(mail_provider, "Mail Provider", "Почтовый сервис")
 
 Container_Boundary(identity_access_management, "Identity and Access Management") {
     Component(api, "API", "Gin", "HTTP API для авторизации, регистрации и валидации JWT")
     Component(jwt_service, "JWT Service", "Go", "Создание и валидация JWT")
     Component(user_service, "User Service", "Go", "Работа с пользователями")
+    Component(tenant_service, "User Service", "Go", "Работа с тенантами пользователей")
     Component(user_repository, "User Repository", "pgx", "Доступ к данным пользователя")
-    Component(logger, "Logger", "log/slog", "Логирование")
+    Component(tenant_repository, "Tenant Repository", "pgx", "Доступ к данным тенантов")
 }
 
 Rel(ui, api, "Отправляет запросы на авторизацию и регистрацию", "JSON/HTTP")
 Rel(device_management, api, "Отправляет запросы на валидацию JWT", "JSON/HTTP")
 Rel(api, jwt_service, "Создает и валидирует JWT")
 Rel(api, user_service, "Работает с пользователем")
-Rel(jwt_service, user_repository, "Работает с данными пользователя через")
-Rel(user_service, user_repository, "Работает с данными пользователя через")
+Rel(api, tenant_service, "Работает с тенантами")
+Rel(jwt_service, user_repository, "Работает с данными пользователя")
+Rel(user_service, user_repository, "Работает с данными пользователя")
+Rel(user_service, mail_provider, "Отправка пароля пользователю после регистрации")
+Rel(tenant_service, tenant_repository, "Работает с данными тенантов")
 Rel(user_repository, database, "Читает и записывает данные пользователя")
-Rel(api, logger, "Использует для логирования")
-Rel(jwt_service, logger, "Использует для логирования")
-Rel(user_service, logger, "Использует для логирования")
-Rel(user_repository, logger, "Использует для логирования")
-Rel(logger, stdout, "Сохраняет логи")
+Rel(tenant_repository, database, "Читает и записывает данные тенантов")
 
 @enduml

@@ -15,7 +15,7 @@ Enterprise_Boundary(smart_home_enterprise, "Умный дом") {
     Person(support, "Поддержка", "Специалист поддержки пользователей")
 
     Boundary(smart_home_management_domain, "Управление умным домом", "Domain") {
-        Person(module_device, "Модуль", "Модуль умного дома")
+        System(module_device, "Модуль", "Модуль умного дома")
         System(smart_home, "Умный дом", "Система управления умным домом\nРанее система Тёплый дом")
     }
 }
