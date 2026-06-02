@@ -1,0 +1,53 @@
+@startuml C4_Container
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+' State: to-be
+' Scope: C4 Container Diagram for the Умный дом system
+' Evidence: user-provided to-be container description for sprint 1 task 2
+
+LAYOUT_WITH_LEGEND()
+
+title C4 Container Diagram - Умный дом
+
+Person_Ext(user, "Пользователь", "Пользователь системы управления отоплением в доме")
+
+Enterprise_Boundary(smart_home_enterprise, "Умный дом") {
+    Boundary(smart_home_management_domain, "Управление умным домом", "Domain") {
+        Person(support, "Поддержка", "Специалист поддержки пользователей")
+        Container(module_device, "Модуль", "Device", "Модуль умного дома")
+
+        System_Boundary(smart_home_system, "Умный дом") {
+            Container(ui, "UI", "JavaScript and Vue", "Фронтенд приложение")
+
+            Boundary(identity_access_subdomain, "Управление пользователями и доступом", "Subdomain") {
+                Container(identity_access_management, "Identity and Access Management", "Go and Gin", "Управление пользователями и доступом")
+            }
+
+            Boundary(device_management_subdomain, "Управление устройствами и сценариями", "Subdomain") {
+                Container(device_management, "Device Management", "Go and Gin", "Управление устройствами и сценариями")
+            }
+
+            Boundary(telemetry_subdomain, "Работа с телеметрией", "Subdomain") {
+                Container(telemetry, "Telemetry", "Go and Gin", "Обработка телеметрии и стриминг с камер")
+            }
+
+            ContainerQueue(message_broker, "Message Broker", "NATS", "Брокер сообщений")
+            ContainerDb(database, "Database", "PostgreSQL", "СУБД, 1 микросервис 1 БД")
+        }
+    }
+}
+
+Rel(user, ui, "Использует для работы с Умным домом")
+Rel(support, ui, "Использует для просмотра данных о пользователе")
+Rel(ui, identity_access_management, "Регистрируется и авторизуется", "JSON/HTTP")
+Rel(ui, device_management, "Управляет устройствами и сценариями", "JSON/HTTP")
+Rel(module_device, telemetry, "Отправляет данные телеметрии", "JSON/HTTP")
+Rel(device_management, identity_access_management, "Валидирует JWT", "JSON/HTTP")
+Rel(device_management, message_broker, "Отправляет событие для Telemetry", "NATS")
+Rel(telemetry, message_broker, "Отправляет событие для Device Management", "NATS")
+Rel(telemetry, device_management, "Обновляет данные по триггерам для сценариев", "JSON/HTTP")
+Rel(device_management, database, "Хранит и использует данные", "SQL")
+Rel(telemetry, database, "Хранит и использует данные", "SQL")
+Rel(identity_access_management, database, "Хранит и использует данные", "SQL")
+
+@enduml

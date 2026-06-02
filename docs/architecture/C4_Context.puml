@@ -1,0 +1,27 @@
+@startuml C4_Context
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+' State: to-be
+' Scope: C4 Context Diagram for the Умный дом system
+' Evidence: user-provided to-be context and container description for sprint 1 task 2
+
+LAYOUT_WITH_LEGEND()
+
+title C4 Context Diagram - Умный дом
+
+Person_Ext(user, "Пользователь", "Пользователь системы управления отоплением в доме")
+
+Enterprise_Boundary(smart_home_enterprise, "Умный дом") {
+    Person(support, "Поддержка", "Специалист поддержки пользователей")
+
+    Boundary(smart_home_management_domain, "Управление умным домом", "Domain") {
+        Person(module_device, "Модуль", "Модуль умного дома")
+        System(smart_home, "Умный дом", "Система управления умным домом\nРанее система Тёплый дом")
+    }
+}
+
+Rel(user, smart_home, "Использует для работы")
+Rel(support, smart_home, "Использует для просмотра данных о пользователе")
+Rel(module_device, smart_home, "Отправляет данные телеметрии")
+
+@enduml

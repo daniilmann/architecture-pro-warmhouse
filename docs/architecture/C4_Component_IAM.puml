@@ -1,0 +1,38 @@
+@startuml C4_Component_IAM
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+' State: to-be
+' Scope: C4 Component Diagram for Identity and Access Management
+' Evidence: user-provided component description for sprint 1 task 2
+
+LAYOUT_WITH_LEGEND()
+
+title C4 Component Diagram - Identity and Access Management
+
+Container_Ext(ui, "UI", "JavaScript and Vue", "Фронтенд приложение")
+Container_Ext(device_management, "Device Management", "Go and Gin", "Управление устройствами и сценариями")
+ContainerDb_Ext(database, "Database", "PostgreSQL", "СУБД, 1 микросервис 1 БД")
+System_Ext(stdout, "stdout", "Стандартный поток вывода")
+
+Container_Boundary(identity_access_management, "Identity and Access Management") {
+    Component(api, "API", "Gin", "HTTP API для авторизации, регистрации и валидации JWT")
+    Component(jwt_service, "JWT Service", "Go", "Создание и валидация JWT")
+    Component(user_service, "User Service", "Go", "Работа с пользователями")
+    Component(user_repository, "User Repository", "pgx", "Доступ к данным пользователя")
+    Component(logger, "Logger", "log/slog", "Логирование")
+}
+
+Rel(ui, api, "Отправляет запросы на авторизацию и регистрацию", "JSON/HTTP")
+Rel(device_management, api, "Отправляет запросы на валидацию JWT", "JSON/HTTP")
+Rel(api, jwt_service, "Создает и валидирует JWT")
+Rel(api, user_service, "Работает с пользователем")
+Rel(jwt_service, user_repository, "Работает с данными пользователя через")
+Rel(user_service, user_repository, "Работает с данными пользователя через")
+Rel(user_repository, database, "Читает и записывает данные пользователя")
+Rel(api, logger, "Использует для логирования")
+Rel(jwt_service, logger, "Использует для логирования")
+Rel(user_service, logger, "Использует для логирования")
+Rel(user_repository, logger, "Использует для логирования")
+Rel(logger, stdout, "Сохраняет логи")
+
+@enduml
