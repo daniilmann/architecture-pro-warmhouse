@@ -1,0 +1,91 @@
+openapi: 3.0.3
+info:
+  title: Telemetry API
+  version: 1.0.0
+  description: API сервиса приёма телеметрии от модулей умного дома.
+servers:
+  - url: http://localhost:8082
+    description: Local Telemetry service
+tags:
+  - name: Telemetry
+    description: Приём телеметрии
+paths:
+  /telemetry/{deviceId}/{value}:
+    post:
+      tags:
+        - Telemetry
+      summary: Добавление значения телеметрии
+      operationId: addTelemetry
+      parameters:
+        - name: deviceId
+          in: path
+          required: true
+          description: Идентификатор устройства.
+          schema:
+            type: string
+            format: uuid
+          example: 4d6efca4-a4bd-4c52-9d73-02b88da09d95
+        - name: value
+          in: path
+          required: true
+          description: Значение телеметрии.
+          schema:
+            type: number
+            format: double
+          example: 23.5
+      responses:
+        "201":
+          description: Успешно добавлено
+        "400":
+          description: Кривое значение
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                badValue:
+                  value:
+                    error:
+                      code: bad_value
+                      message: Кривое значение
+        "403":
+          description: Нельзя добавить
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                forbidden:
+                  value:
+                    error:
+                      code: forbidden
+                      message: Нельзя добавить
+        "404":
+          description: Устройство не найдено
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                deviceNotFound:
+                  value:
+                    error:
+                      code: device_not_found
+                      message: Устройство не найдено
+components:
+  schemas:
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: string
+            message:
+              type: string

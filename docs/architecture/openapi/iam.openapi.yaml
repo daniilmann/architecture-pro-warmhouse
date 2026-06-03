@@ -1,0 +1,265 @@
+openapi: 3.0.3
+info:
+  title: Identity and Access Management API
+  version: 1.0.0
+  description: API сервиса управления пользователями, регистрацией, авторизацией и JWT.
+servers:
+  - url: http://localhost:8080
+    description: Local IAM service
+tags:
+  - name: Auth
+    description: Регистрация, авторизация и управление токенами
+paths:
+  /auth/sign-in:
+    post:
+      tags:
+        - Auth
+      summary: Регистрация пользователя
+      operationId: signIn
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignInRequest"
+            examples:
+              signIn:
+                value:
+                  email: example@email.site
+      responses:
+        "201":
+          description: Успешная регистрация
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          description: Такой пользователь уже существует
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                userAlreadyExists:
+                  value:
+                    error:
+                      code: user_already_exists
+                      message: Такой пользователь уже существует
+  /auth/login:
+    post:
+      tags:
+        - Auth
+      summary: Авторизация пользователя
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+            examples:
+              login:
+                value:
+                  email: email@email.site
+                  password: password
+      responses:
+        "200":
+          description: В ответе access/refresh токены
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthTokens"
+              examples:
+                tokens:
+                  value:
+                    access_token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.access
+                    refresh_token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.refresh
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          description: Неправильные логин/пароль
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                invalidCredentials:
+                  value:
+                    error:
+                      code: invalid_credentials
+                      message: Неправильные логин/пароль
+  /auth/refresh:
+    post:
+      tags:
+        - Auth
+      summary: Обновление access/refresh токенов
+      description: В заголовке Authorization передается refresh token в формате `Bearer <refresh_token>`.
+      operationId: refreshTokens
+      security:
+        - refreshTokenAuth: []
+      responses:
+        "200":
+          description: В ответе access/refresh токены
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthTokens"
+              examples:
+                tokens:
+                  value:
+                    access_token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.access
+                    refresh_token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.refresh
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          description: Невалидный рефреш токен
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                invalidRefreshToken:
+                  value:
+                    error:
+                      code: invalid_refresh_token
+                      message: Невалидный рефреш токен
+  /auth/logout:
+    post:
+      tags:
+        - Auth
+      summary: Выход пользователя
+      operationId: logout
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LogoutRequest"
+            examples:
+              logout:
+                value:
+                  access_token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.access
+                  refresh_token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.refresh
+      responses:
+        "200":
+          description: Токены удалены или уже были протухшие
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          description: Невалидный токен
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                invalidToken:
+                  value:
+                    error:
+                      code: invalid_token
+                      message: Невалидный токен
+components:
+  securitySchemes:
+    refreshTokenAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Refresh token в заголовке Authorization в формате `Bearer <refresh_token>`.
+  schemas:
+    SignInRequest:
+      type: object
+      required:
+        - email
+      properties:
+        email:
+          type: string
+          format: email
+          example: example@email.site
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          example: email@email.site
+        password:
+          type: string
+          format: password
+          example: password
+    LogoutRequest:
+      type: object
+      required:
+        - access_token
+        - refresh_token
+      properties:
+        access_token:
+          type: string
+          format: jwt
+        refresh_token:
+          type: string
+          format: jwt
+    AuthTokens:
+      type: object
+      required:
+        - access_token
+        - refresh_token
+      properties:
+        access_token:
+          type: string
+          format: jwt
+        refresh_token:
+          type: string
+          format: jwt
+    JwtPayload:
+      type: object
+      description: Поля payload JWT.
+      required:
+        - id
+        - tenantId
+        - email
+        - createdAt
+        - expiresIn
+      properties:
+        id:
+          type: string
+          format: uuid
+        tenantId:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        createdAt:
+          type: string
+          format: date-time
+        expiresIn:
+          type: integer
+          format: int64
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+  responses:
+    BadRequest:
+      description: Кривое тело запроса
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          examples:
+            badRequest:
+              value:
+                error:
+                  code: bad_request
+                  message: Кривое тело запроса

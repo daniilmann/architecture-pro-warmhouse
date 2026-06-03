@@ -1,0 +1,146 @@
+@startuml C4_Code_Telemetry
+
+' c4plantuml-state: to-be
+' c4plantuml-scope: Telemetry code-level diagram
+' c4plantuml-evidence: user-provided class description for sprint 1 task 2
+
+title C4 Code Diagram - Telemetry
+
+left to right direction
+skinparam classAttributeIconSize 0
+hide empty members
+
+package "telemetry" {
+    class TelemetryModule <<composition root>> {
+        - controller: *TelemetryController
+        - repository: *TelemetryCachedRepository
+        - worker: *TriggersWorker
+        + NewTelemetryModule(cfg: Config, db: DB, broker: Broker): (*TelemetryModule, error)
+        + Run(ctx: context.Context): error
+    }
+
+    class Config <<config>> {
+        - devicesURL: string
+        - repositoryCapacity: int
+        - repositoryBatch: int
+    }
+
+    interface TelemetryStore {
+        + Save(ctx: context.Context, value: DeviceValue): error
+    }
+
+    interface TriggerSink {
+        + AddValue(ctx: context.Context, value: DeviceValue): error
+        + UpdateTrigger(ctx: context.Context, trigger: Trigger): error
+    }
+
+    interface TriggerPublisher {
+        + Publish(ctx: context.Context, event: TriggerOccurred): error
+    }
+
+    interface TriggerClient {
+        + GetTriggers(ctx: context.Context): ([]Trigger, error)
+    }
+
+    class DevicesClient <<client>> {
+        - baseURL: string
+        + GetTriggers(ctx: context.Context): ([]Trigger, error)
+    }
+
+    class MessageHandler <<handler>> {
+        - triggerSink: TriggerSink
+        + NewMessageHandler(triggerSink: TriggerSink): *MessageHandler
+        + Handle(ctx: context.Context, event: TriggerUpdated): error
+    }
+
+    class NATSMessagePublisher <<publisher>> {
+        + Publish(ctx: context.Context, event: TriggerOccurred): error
+    }
+
+    class TelemetryController <<handler>> {
+        - service: *TelemetryService
+        + NewTelemetryController(service: *TelemetryService): *TelemetryController
+        + PostTelemetry(ctx: context.Context, deviceID: DeviceID, value: float32): error
+    }
+
+    class TelemetryService <<service>> {
+        - store: TelemetryStore
+        - triggerSink: TriggerSink
+        + NewTelemetryService(store: TelemetryStore, triggerSink: TriggerSink): *TelemetryService
+        + Save(ctx: context.Context, deviceID: DeviceID, value: float32): error
+    }
+
+    class TriggersWorker <<worker>> {
+        - publisher: TriggerPublisher
+        - triggers: []Trigger
+        - mu: sync.RWMutex
+        - telemetry: map[DeviceID]DeviceValue
+        - buffer: chan DeviceValue
+        + NewTriggersWorker(publisher: TriggerPublisher, triggers: []Trigger): *TriggersWorker
+        + AddValue(ctx: context.Context, value: DeviceValue): error
+        + UpdateTrigger(ctx: context.Context, trigger: Trigger): error
+        + Run(ctx: context.Context): error
+        - publish(ctx: context.Context, event: TriggerOccurred): error
+    }
+
+    class TelemetryCachedRepository <<repository>> {
+        - db: DB
+        - buffer: chan DeviceValue
+        + NewTelemetryCachedRepository(db: DB, capacity: int, batch: int): *TelemetryCachedRepository
+        + Save(ctx: context.Context, value: DeviceValue): error
+        + Run(ctx: context.Context): error
+    }
+
+    class TriggerOccurred <<event>> {
+        - triggerID: TriggerID
+        - occurredAt: time.Time
+    }
+
+    class TriggerUpdated <<event>> {
+        - trigger: Trigger
+    }
+
+    class DeviceValue <<value object>> {
+        - deviceID: DeviceID
+        - value: float32
+        - occurredAt: time.Time
+    }
+
+    class Trigger <<entity>> {
+        - triggerID: TriggerID
+        - type: string
+        - value: float32
+    }
+}
+
+DevicesClient ..|> TriggerClient
+NATSMessagePublisher ..|> TriggerPublisher
+TelemetryCachedRepository ..|> TelemetryStore
+TriggersWorker ..|> TriggerSink
+
+TelemetryModule ..> Config : reads
+TelemetryModule ..> TriggerClient : loads triggers at startup
+TelemetryModule ..> NATSMessagePublisher : creates
+TelemetryModule ..> TelemetryCachedRepository : creates
+TelemetryModule ..> TriggersWorker : creates
+TelemetryModule ..> TelemetryService : creates
+TelemetryModule ..> TelemetryController : creates
+
+TelemetryController --> TelemetryService : service
+TelemetryService --> TelemetryStore : store
+TelemetryService --> TriggerSink : triggerSink
+TriggersWorker --> TriggerPublisher : publisher
+MessageHandler --> TriggerSink : triggerSink
+TelemetryCachedRepository --> DeviceValue : buffers
+TriggersWorker --> DeviceValue : buffers
+TriggersWorker --> Trigger : stores
+TriggerUpdated --> Trigger : contains
+TriggerOccurred --> Trigger : references
+
+TelemetryController ..> TelemetryService : PostTelemetry(...) calls Save(...)
+TelemetryService ..> TelemetryStore : Save(...) calls Save(...)
+TelemetryService ..> TriggerSink : Save(...) calls AddValue(...)
+TriggersWorker ..> TriggerPublisher : publish(...) calls Publish(...)
+MessageHandler ..> TriggerSink : Handle(...) calls UpdateTrigger(...)
+
+@enduml

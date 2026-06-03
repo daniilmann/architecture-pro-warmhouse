@@ -261,7 +261,7 @@ C4_Component_Telemetry.puml
     - Component: nats.go
 - Telemetry Service
     - Component: Go
-- Telemetry Cash
+- Telemetry Cache
     - Component: Go
 - Telemetry Repository
     - Component: pgx
@@ -272,10 +272,22 @@ C4_Component_Telemetry.puml
 - Модуль отправляет данные телеметрии по API(JSON/HTTP) к API
 - API добавляет данные телеметрии через Telemetry Service
 - Message Handler получает события от Device Management из Message Broker
-- Telemetry Service работает с данными телеметрии в Telemetry Cash
+- Telemetry Service работает с данными телеметрии в Telemetry Cache
 - Telemetry Service отправляет события для Device Management через Message Broker
 - Telemetry Service сохраняет данные телеметрии батчами в Telemetry Repository
 - Logger сохраняет логи в stdout
+
+## Комментарии
+
+Предложение использовать кеш норм, но реализация плохая. Паттерн использования кеша в данном случае называется write behind. Сервис вызывает репозиторий, который складывает все в буфер. В отдельном потоке запущен воркер, который проверяет буфер и при наступлении условий сохраняет данные в бд.
+
+Вместо Telemetry Cache будет Cache Worker, который будет писать в БД. По-хорошему надо сделать отдльную реализацию репозитория типа BatchTelemetryRepository, но это слишком долго, поэтому и так сойдет.
+
+Последние данные TelemetryRepository будет отдавать из буфера.
+
+А вообще для диаграммы компонентов это не принципиально, так как репозиторий и кэш это слой работы с данными, а использование кеша и прочей логики просто детали реализации, а не ключевые компоненты схемы.
+
+А еще чтение из этого сервиса вообще не нужно, так как он нагружен по записи. В итоге получится что-то типа CQRS на минималках. С допущением, что БД телеметрии одна и на текущий момент это ок.
 
 # Заметки после аудита 1
 - Исправить текст про слой db.go
@@ -295,3 +307,230 @@ C4_Component_Telemetry.puml
 - Перенести стриминг видео из телеметрии в Devices
 - Описать логику миграции
 - Добавить в JWT идентификатор тенанта, чтобы ограничивать доступ по тенанту
+
+# C4 Code Diagram
+
+TelemetryConfig
+- GetEnv()
++ TelemetryController(): ITelemetryController
++ TelemetryService(): ITelemetryService
++ TelemetryRepository(): ITelemetryRepository
++ DevicesService(): IDevicesService
+
+DevicesService implements IDevicesService
+- url: String
++ GetTriggers(): Array<Trigger>
+
+TriggerOccured
+- triggerId: TriggerId
+- occuredAt: Time.Date
+
+TriggerUpdated
+- trigger: Trigger
+
+MessageHandler
+- triggersWorker: ITriggersWorker
++ NewMessageHandler(triggersWorker: ITriggersWorker)
++ Handle(event: TriggerUpdated)
+
+MessageService
++ Send(TriggerOccured)
+
+TelemetryController implements ITelemetryController
+- telemetryService: ITelemetryService
++ NewTelemetryController(telemetryService: ITelemetryService)
++ PostTelemetry(deviceId: DeviceId, value: float32)
+
+TelemetryService implemets ITelemetryService
+- telemetryRepository: ITelemetryRepository
+- triggersWorker: ITriggersWorker
++ NewTelemetryService(
+    telemetryRepository: ITelemetryRepository)
++ Save(deviceId: DeviceId, value: float32): boolean
+- CheckTriggers()
+
+DeviceValue
+- deviceId: deviceId
+- value: float32
+- occuredAt: Time.Date
+
+Trigger
+- triggerId: TriggerId
+- type: String
+- value: float32
+
+TriggersWorker implemets ITriggersWorker
+- messageService: IMessageService
+- triggers: Array<Trigger>
+- triggerMutex: Mutex
+- telemetryMap: Map<DeviceId, DeviceValue>
+- buffer: channel<DeviceValue>
++ NewTriggersWorker(
+    messageService: IMessageService,
+    triggers: Array<Trigger>)
++ AddValue(deviceId: DeviceId, value: float32, occuredAt: Time.Date)
+- Run()
+- Send(TriggerOccured)
++ UpdateTrigger(trigger: Trigger)
+
+TelemetryCachedRepository implements ITelemetryRepository
+- db: DB
+- buffer: channel<DeviceValue>
++ NewTelemetryCachedRepository(db: DB, capacity: int, batch: int)
++ Save(deviceId: DeviceId, value: float32, occuredAt: Time.Date)
+- Run()
+
+
+TelemetryConfig is a factory to call from main.go
+TelemetryController.PostTelemetry(...) calls ITelemetryService.Save(...)
+ITelemetryService.Save(...) calls ITelemetryRepository.Save(...)
+ITelemetryService.Save(...) calls ITriggersWorker.AddValue(...)
+ITriggersWorker.Send(...) calls MessageService.Send(...)
+MessageHandler.Handle(...) calls ITriggersWorker.UpdateTrigger(...)
+
+
+# API
+
+## IAM
+
+- POST /auth/sign-in "{"email": "example@email.site"}"
+    - 201 успешная регистрация
+    - 400 кривое тело запроса
+    - 403 такой пользователь уже существует
+- POST /auth/login "{"email": "email@email.site", "password": "password"}"
+    - statuses
+        - 200 в ответе access/refresh токены
+        - 400 кривое тело запроса
+        - 401 неправильные логин/пароль
+    - response body
+        - access_token: jwt
+        - refresh_token: jwt
+- POST /auth/refresh header Authorization: refresh token
+    - 200 в ответе access/refresh токены
+    - 400 кривое тело запроса
+    - 401 невалидный рефреш токен
+- POST /auth/logout body: access/refresh tokens
+    - 200 токены удалены или уже были протухшие
+    - 400 кривое тело запроса
+    - 401 невалидный токен
+
+jwt
+- id: uuid
+- tenantId: uuid
+- email: string
+- createdAt: datetime
+- expiresIn: long
+
+## Devices
+
+- POST /devices deviceRequestBody
+    - Authorization Header JWT
+    - статусы
+        - 201 успешное добавление
+        - 400 кривое тело запроса
+        - 401 не автооризован
+        - 403 нельзя добавтиь
+    - responseBody
+- PUT /devices/:id deviceRequestBody
+    - Authorization Header JWT
+    - статусы
+        - 200 успешное обновление
+        - 400 кривое тело запроса
+        - 401 не автооризован
+        - 403 нельзя добавтиь
+        - 404 девайс не найден
+    - responseBody
+- PATCH /devices/:id
+    - Authorization Header JWT
+    - статусы
+        - 200 успешное изменение
+        - 400 кривое тело запроса
+        - 401 не автооризован
+        - 403 нельзя добавтиь
+        - 404девайс не найде
+    - responseBody
+
+deviceRequestBody
+- tenantId: uuid
+- type: string
+- name: string
+- status: boolean
+- state: string
+
+responseBody
+- id: uuid
+- tenantId: uuid
+- type: string
+- name: string
+- status: boolean
+- state: string
+
+## Telemetry
+
+- POST /telemetry/:deviceId/:value без тела запроса
+    - 201 успешно добавлено
+    - 400 кривое значение
+    - 403 нельзя добавить
+    - 404 устройство не найдено
+
+
+
+# ER Diagram
+
+## UsersDB for IAM
+
+User
+- PK user_id uuid
+- name varchar not null
+- email varchar not null
+- password varchar not null
+
+UserLog
+- PK log_id uuid
+- FK user_id uuid
+- occured_at datetime not null
+- action varchar
+
+Tenants
+- PK tenant_id uuid
+- FK user_id uuid
+- tenant_name varchar not null
+
+## DevicesDB for Device Management
+
+Devices
+- PK device_id uuid
+- FK tenant_id uuid
+- name varchar not null
+- type varchar not null
+- status boolean not null
+- state varchar not null
+
+Scenario
+- PK scenario_id uuid
+- FK device_id uuid
+- FK trigger_id uuid
+- state varchar not null
+- status boolean not null
+
+Trigger
+- PK trigger_id uuid
+- FK device_id uuid
+- type varchar not null
+- value numeric not null
+
+ChangeLog
+- PK log_id uuid
+- entity_id uuid not null
+- changed_at datetime not null
+- old_data json not null
+- new_data json not null
+- diff json not null
+
+
+## TelemetryDB for Telemetry
+
+Telemetry
+- PK device_id uuid
+- PK occured_at datetime
+- value numeric not null
