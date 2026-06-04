@@ -1,0 +1,39 @@
+@startuml C4_Component_Devices
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+' State: to-be
+' Scope: C4 Component Diagram for Device Management
+' Evidence: user-provided component description for sprint 1 task 2
+
+LAYOUT_WITH_LEGEND()
+
+title C4 Component Diagram - Device Management
+
+Container_Ext(ui, "UI", "JavaScript and Vue", "Фронтенд приложение")
+Container_Ext(identity_access_management, "Identity and Access Management", "Go and Gin", "Управление пользователями и доступом")
+ContainerDb_Ext(database, "Database", "PostgreSQL", "СУБД, 1 микросервис 1 БД")
+System_Ext(module, "Модуль", "Стриминг видео с камер умного дома")
+
+Container_Boundary(device_management, "Device Management") {
+    Component(api, "API", "Gin", "HTTP API для устройств и сценариев")
+    Component(auth_service, "Auth Service", "Go", "Валидация JWT")
+    Component(device_service, "Device Service", "Go", "Работа с устройствами")
+    Component(scenario_service, "Scenario Service", "Go", "Работа со сценариями")
+    Component(video_service, "Video Service", "Go", "Стриминг видео с камер умного дома")
+    Component(device_repository, "Device Repository", "pgx", "Доступ к данным устройств")
+    Component(scenario_repository, "Scenario Repository", "pgx", "Доступ к данным сценариев")
+}
+
+Rel(ui, api, "Отправляет запросы на отображение устройств и сценариев", "JSON/HTTP")
+Rel(api, auth_service, "Аутентифицирует по JWT в Identity and Access Management")
+Rel(auth_service, identity_access_management, "Отправляет запрос", "JSON/HTTP")
+Rel(api, device_service, "Работает с устройствами")
+Rel(api, scenario_service, "Работает со сценариями")
+Rel(api, video_service, "Открывает стриминг видео с модуля")
+Rel(device_service, device_repository, "Работает с данными устройств")
+Rel(scenario_service, scenario_repository, "Работает с данными сценариев")
+Rel(video_service, module, "Получает поток видео с модуля")
+Rel(device_repository, database, "Читает и записывает данные устройств")
+Rel(scenario_repository, database, "Читает и записывает данные сценариев")
+
+@enduml

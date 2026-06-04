@@ -1,0 +1,858 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Warmhouse UI</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f6f7f4;
+        --panel: #ffffff;
+        --text: #20242a;
+        --muted: #667085;
+        --line: #d9ded6;
+        --accent: #1f7667;
+        --accent-dark: #15564b;
+        --warn: #9a5b17;
+        --danger: #a33c3c;
+        --ok: #28744f;
+        --shadow: 0 10px 24px rgba(20, 28, 33, 0.08);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--bg);
+        color: var(--text);
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", sans-serif;
+      }
+
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+      }
+
+      button {
+        min-height: 38px;
+        border: 0;
+        border-radius: 6px;
+        padding: 0 14px;
+        color: #fff;
+        background: var(--accent);
+        cursor: pointer;
+      }
+
+      button:hover {
+        background: var(--accent-dark);
+      }
+
+      button.secondary {
+        color: var(--text);
+        background: #e8ece5;
+      }
+
+      button.secondary:hover {
+        background: #dfe5db;
+      }
+
+      button.danger {
+        background: var(--danger);
+      }
+
+      label {
+        display: grid;
+        gap: 6px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      input,
+      select,
+      textarea {
+        width: 100%;
+        min-height: 38px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 8px 10px;
+        color: var(--text);
+        background: #fff;
+      }
+
+      textarea {
+        min-height: 90px;
+        resize: vertical;
+      }
+
+      pre {
+        overflow: auto;
+        margin: 0;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 10px;
+        background: #f9faf8;
+        color: #25313b;
+        font-size: 12px;
+      }
+
+      .app-shell {
+        width: min(1280px, calc(100vw - 32px));
+        margin: 0 auto;
+        padding: 24px 0 40px;
+      }
+
+      .topbar {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 18px;
+        align-items: start;
+        margin-bottom: 18px;
+      }
+
+      .title {
+        margin: 0;
+        font-size: clamp(28px, 4vw, 42px);
+        font-weight: 720;
+        letter-spacing: 0;
+      }
+
+      .subtitle {
+        margin: 6px 0 0;
+        color: var(--muted);
+      }
+
+      .trace-box {
+        display: grid;
+        grid-template-columns: minmax(260px, 420px) auto;
+        gap: 8px;
+        align-items: end;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(280px, 360px) 1fr;
+        gap: 16px;
+      }
+
+      .panel {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 16px;
+        background: var(--panel);
+        box-shadow: var(--shadow);
+      }
+
+      .panel h2,
+      .panel h3 {
+        margin: 0 0 12px;
+        font-size: 18px;
+        letter-spacing: 0;
+      }
+
+      .stack {
+        display: grid;
+        gap: 12px;
+      }
+
+      .row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .status-line {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        margin-bottom: 12px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        min-height: 26px;
+        border-radius: 999px;
+        padding: 2px 9px;
+        background: #edf1ea;
+        color: #44515d;
+        font-size: 12px;
+      }
+
+      .pill.ok {
+        background: #e6f3ec;
+        color: var(--ok);
+      }
+
+      .pill.warn {
+        background: #fff2dd;
+        color: var(--warn);
+      }
+
+      .tabs {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 12px;
+        overflow-x: auto;
+      }
+
+      .tab {
+        min-height: 34px;
+        color: var(--text);
+        background: #e8ece5;
+        white-space: nowrap;
+      }
+
+      .tab.active {
+        color: #fff;
+        background: var(--accent);
+      }
+
+      .device-list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .device-card {
+        display: grid;
+        gap: 6px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 12px;
+        background: #fff;
+      }
+
+      .device-card.selected {
+        outline: 2px solid rgba(31, 118, 103, 0.3);
+      }
+
+      .device-card header {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .mono {
+        overflow-wrap: anywhere;
+        font-family:
+          ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+          "Liberation Mono", monospace;
+      }
+
+      .muted {
+        color: var(--muted);
+      }
+
+      .split {
+        display: grid;
+        grid-template-columns: minmax(260px, 1fr) minmax(260px, 1fr);
+        gap: 16px;
+      }
+
+      .error {
+        color: var(--danger);
+      }
+
+      .success {
+        color: var(--ok);
+      }
+
+      @media (max-width: 900px) {
+        .topbar,
+        .grid,
+        .split,
+        .trace-box,
+        .row {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <header class="topbar">
+        <div>
+          <h1 class="title">Warmhouse Control</h1>
+          <p class="subtitle">Минимальный Vue UI для IAM, Devices, Scenarios и Telemetry API.</p>
+        </div>
+        <div class="trace-box">
+          <label>
+            X-Trace-Id
+            <input v-model.trim="traceId" class="mono" />
+          </label>
+          <button type="button" class="secondary" @click="rotateTrace">Новый</button>
+        </div>
+      </header>
+
+      <main class="grid">
+        <aside class="panel stack">
+          <section class="stack">
+            <h2>Подключение</h2>
+            <label>
+              IAM URL
+              <input v-model.trim="config.iamBaseUrl" />
+            </label>
+            <label>
+              Devices URL
+              <input v-model.trim="config.devicesBaseUrl" />
+            </label>
+            <label>
+              Telemetry URL
+              <input v-model.trim="config.telemetryBaseUrl" />
+            </label>
+          </section>
+
+          <section class="stack">
+            <h2>Auth</h2>
+            <label>
+              Email
+              <input v-model.trim="auth.email" type="email" autocomplete="email" />
+            </label>
+            <label>
+              Password
+              <input v-model="auth.password" type="password" autocomplete="current-password" />
+            </label>
+            <div class="actions">
+              <button type="button" @click="registerUser">Register</button>
+              <button type="button" @click="login">Login</button>
+              <button type="button" class="secondary" @click="refreshTokens">Refresh</button>
+              <button type="button" class="danger" @click="logout">Logout</button>
+            </div>
+          </section>
+
+          <section class="stack">
+            <h2>Session</h2>
+            <div class="status-line">
+              <span class="pill" :class="accessToken ? 'ok' : 'warn'">
+                {{ accessToken ? 'access token' : 'no access token' }}
+              </span>
+              <span class="pill" :class="refreshToken ? 'ok' : 'warn'">
+                {{ refreshToken ? 'refresh token' : 'no refresh token' }}
+              </span>
+            </div>
+            <label>
+              tenantId
+              <input v-model.trim="tenantId" class="mono" placeholder="из JWT или вручную" />
+            </label>
+            <label>
+              access_token
+              <textarea v-model="accessToken" class="mono" spellcheck="false"></textarea>
+            </label>
+            <label>
+              refresh_token
+              <textarea v-model="refreshToken" class="mono" spellcheck="false"></textarea>
+            </label>
+          </section>
+        </aside>
+
+        <section class="stack">
+          <div class="panel">
+            <div class="tabs">
+              <button
+                v-for="tab in tabs"
+                :key="tab.id"
+                type="button"
+                class="tab"
+                :class="{ active: activeTab === tab.id }"
+                @click="activeTab = tab.id"
+              >
+                {{ tab.label }}
+              </button>
+            </div>
+
+            <section v-if="activeTab === 'devices'" class="stack">
+              <div class="status-line">
+                <span class="pill">GET /devices</span>
+                <span class="pill">POST /devices</span>
+                <span class="pill">PUT /devices/{id}</span>
+                <span class="pill">PATCH /devices/{id}</span>
+              </div>
+
+              <div class="split">
+                <form class="stack" @submit.prevent="saveDevice('create')">
+                  <h2>Device form</h2>
+                  <label>
+                    id для update/patch
+                    <input v-model.trim="deviceForm.id" class="mono" placeholder="uuid" />
+                  </label>
+                  <label>
+                    tenantId
+                    <input v-model.trim="deviceForm.tenantId" class="mono" />
+                  </label>
+                  <div class="row">
+                    <label>
+                      type
+                      <input v-model.trim="deviceForm.type" placeholder="thermostat" />
+                    </label>
+                    <label>
+                      state
+                      <input v-model.trim="deviceForm.state" placeholder="idle" />
+                    </label>
+                  </div>
+                  <label>
+                    name
+                    <input v-model.trim="deviceForm.name" placeholder="Living room thermostat" />
+                  </label>
+                  <label>
+                    status
+                    <select v-model="deviceForm.status">
+                      <option :value="true">true</option>
+                      <option :value="false">false</option>
+                    </select>
+                  </label>
+                  <div class="actions">
+                    <button type="submit">Create</button>
+                    <button type="button" class="secondary" @click="saveDevice('update')">
+                      Update
+                    </button>
+                    <button type="button" class="secondary" @click="saveDevice('patch')">
+                      Patch
+                    </button>
+                    <button type="button" class="secondary" @click="resetDeviceForm">
+                      Clear
+                    </button>
+                  </div>
+                </form>
+
+                <div class="stack">
+                  <div class="actions">
+                    <button type="button" @click="loadDevices">Load devices</button>
+                    <button type="button" class="secondary" @click="applyTenant">
+                      Use session tenant
+                    </button>
+                  </div>
+                  <div class="device-list">
+                    <article
+                      v-for="device in devices"
+                      :key="device.id"
+                      class="device-card"
+                      :class="{ selected: device.id === deviceForm.id }"
+                    >
+                      <header>
+                        <strong>{{ device.name || device.id }}</strong>
+                        <span class="pill" :class="device.status ? 'ok' : 'warn'">
+                          {{ String(device.status) }}
+                        </span>
+                      </header>
+                      <div class="muted">{{ device.type }} / {{ device.state }}</div>
+                      <div class="mono muted">{{ device.id }}</div>
+                      <div class="actions">
+                        <button type="button" class="secondary" @click="selectDevice(device)">
+                          Select
+                        </button>
+                      </div>
+                    </article>
+                    <p v-if="devices.length === 0" class="muted">Список устройств пуст.</p>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section v-if="activeTab === 'scenarios'" class="stack">
+              <div class="status-line">
+                <span class="pill">GET /scenarios</span>
+              </div>
+              <div class="row">
+                <label>
+                  tenantId query
+                  <input v-model.trim="scenarioQuery.tenantId" class="mono" />
+                </label>
+                <label>
+                  deviceId query
+                  <input v-model.trim="scenarioQuery.deviceId" class="mono" />
+                </label>
+              </div>
+              <div class="actions">
+                <button type="button" @click="loadScenarios">Load scenarios</button>
+                <button type="button" class="secondary" @click="scenarioQuery.tenantId = tenantId">
+                  Use session tenant
+                </button>
+              </div>
+              <pre>{{ pretty(scenarios) }}</pre>
+            </section>
+
+            <section v-if="activeTab === 'telemetry'" class="stack">
+              <div class="status-line">
+                <span class="pill">POST /telemetry/{deviceId}/{value}</span>
+              </div>
+              <div class="row">
+                <label>
+                  deviceId
+                  <input v-model.trim="telemetry.deviceId" class="mono" />
+                </label>
+                <label>
+                  value
+                  <input v-model.trim="telemetry.value" type="number" step="0.01" />
+                </label>
+              </div>
+              <div class="actions">
+                <button type="button" @click="sendTelemetry">Send telemetry</button>
+                <button type="button" class="secondary" @click="telemetry.deviceId = deviceForm.id">
+                  Use selected device
+                </button>
+              </div>
+            </section>
+
+            <section v-if="activeTab === 'debug'" class="stack">
+              <h2>Last response</h2>
+              <div class="status-line">
+                <span class="pill" :class="lastResponse.ok ? 'ok' : 'warn'">
+                  {{ lastResponse.status || 'no response' }}
+                </span>
+                <span class="pill">trace {{ lastResponse.traceId || traceId }}</span>
+              </div>
+              <pre>{{ pretty(lastResponse.body) }}</pre>
+            </section>
+          </div>
+
+          <div v-if="notice.text" class="panel">
+            <strong :class="notice.kind === 'error' ? 'error' : 'success'">
+              {{ notice.kind === 'error' ? 'Error' : 'OK' }}
+            </strong>
+            <p>{{ notice.text }}</p>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      const STORAGE_KEY = "warmhouse-ui-state";
+
+      const parseJwt = (token) => {
+        if (!token || token.split(".").length < 2) return null;
+        try {
+          const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+          return JSON.parse(decodeURIComponent(escape(atob(payload))));
+        } catch {
+          return null;
+        }
+      };
+
+      const makeTraceId = () => {
+        if (crypto && crypto.randomUUID) return crypto.randomUUID();
+        return `trace-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      };
+
+      const normalizeBaseUrl = (value) => value.replace(/\/+$/, "");
+
+      Vue.createApp({
+        data() {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+
+          return {
+            tabs: [
+              { id: "devices", label: "Devices" },
+              { id: "scenarios", label: "Scenarios" },
+              { id: "telemetry", label: "Telemetry" },
+              { id: "debug", label: "Debug" },
+            ],
+            activeTab: "devices",
+            config: {
+              iamBaseUrl: saved.config?.iamBaseUrl || "http://localhost:8080",
+              devicesBaseUrl: saved.config?.devicesBaseUrl || "http://localhost:8081",
+              telemetryBaseUrl: saved.config?.telemetryBaseUrl || "http://localhost:8082",
+            },
+            traceId: saved.traceId || makeTraceId(),
+            auth: {
+              email: saved.auth?.email || "",
+              password: saved.auth?.password || "123",
+            },
+            accessToken: saved.accessToken || "",
+            refreshToken: saved.refreshToken || "",
+            tenantId: saved.tenantId || "",
+            deviceForm: {
+              id: "",
+              tenantId: saved.tenantId || "",
+              type: "thermostat",
+              name: "Living room thermostat",
+              status: true,
+              state: "idle",
+            },
+            scenarioQuery: {
+              tenantId: saved.tenantId || "",
+              deviceId: "",
+            },
+            telemetry: {
+              deviceId: "",
+              value: "23.5",
+            },
+            devices: [],
+            scenarios: [],
+            notice: { kind: "", text: "" },
+            lastResponse: { ok: false, status: "", traceId: "", body: null },
+          };
+        },
+        watch: {
+          accessToken(value) {
+            const payload = parseJwt(value);
+            if (payload?.tenantId && !this.tenantId) this.tenantId = payload.tenantId;
+            this.persist();
+          },
+          refreshToken: "persist",
+          tenantId(value) {
+            if (value) {
+              this.deviceForm.tenantId = this.deviceForm.tenantId || value;
+              this.scenarioQuery.tenantId = this.scenarioQuery.tenantId || value;
+            }
+            this.persist();
+          },
+          config: {
+            deep: true,
+            handler: "persist",
+          },
+          traceId: "persist",
+          auth: {
+            deep: true,
+            handler: "persist",
+          },
+        },
+        mounted() {
+          const payload = parseJwt(this.accessToken);
+          if (payload?.tenantId && !this.tenantId) this.tenantId = payload.tenantId;
+        },
+        methods: {
+          persist() {
+            localStorage.setItem(
+              STORAGE_KEY,
+              JSON.stringify({
+                config: this.config,
+                traceId: this.traceId,
+                auth: this.auth,
+                accessToken: this.accessToken,
+                refreshToken: this.refreshToken,
+                tenantId: this.tenantId,
+              }),
+            );
+          },
+          rotateTrace() {
+            this.traceId = makeTraceId();
+          },
+          pretty(value) {
+            return JSON.stringify(value ?? null, null, 2);
+          },
+          applyTenant() {
+            this.deviceForm.tenantId = this.tenantId;
+          },
+          setNotice(kind, text) {
+            this.notice = { kind, text };
+          },
+          async request(baseUrl, path, options = {}) {
+            const headers = new Headers(options.headers || {});
+            headers.set("X-Trace-Id", this.traceId);
+            if (options.auth !== false && this.accessToken) {
+              headers.set("Authorization", `Bearer ${this.accessToken}`);
+            }
+            if (options.body !== undefined && !headers.has("Content-Type")) {
+              headers.set("Content-Type", "application/json");
+            }
+
+            const response = await fetch(`${normalizeBaseUrl(baseUrl)}${path}`, {
+              ...options,
+              headers,
+              body:
+                options.body !== undefined && typeof options.body !== "string"
+                  ? JSON.stringify(options.body)
+                  : options.body,
+            });
+
+            const text = await response.text();
+            let body = text;
+            try {
+              body = text ? JSON.parse(text) : null;
+            } catch {
+              body = text;
+            }
+
+            const responseTrace = response.headers.get("X-Trace-Id") || this.traceId;
+            this.lastResponse = {
+              ok: response.ok,
+              status: `${response.status} ${response.statusText}`,
+              traceId: responseTrace,
+              body,
+            };
+            if (responseTrace) this.traceId = responseTrace;
+
+            if (!response.ok) {
+              const message = body?.error?.message || body?.error?.code || this.lastResponse.status;
+              throw new Error(message);
+            }
+
+            return body;
+          },
+          async registerUser() {
+            try {
+              await this.request(this.config.iamBaseUrl, "/auth/sign-in", {
+                method: "POST",
+                auth: false,
+                body: { email: this.auth.email },
+              });
+              this.setNotice("success", "Пользователь зарегистрирован. Пароль по плану: 123.");
+            } catch (error) {
+              this.setNotice("error", error.message);
+            }
+          },
+          async login() {
+            try {
+              const tokens = await this.request(this.config.iamBaseUrl, "/auth/login", {
+                method: "POST",
+                auth: false,
+                body: { email: this.auth.email, password: this.auth.password },
+              });
+              this.accessToken = tokens?.access_token || "";
+              this.refreshToken = tokens?.refresh_token || "";
+              const payload = parseJwt(this.accessToken);
+              if (payload?.tenantId) this.tenantId = payload.tenantId;
+              this.setNotice("success", "Login выполнен, токены сохранены.");
+            } catch (error) {
+              this.setNotice("error", error.message);
+            }
+          },
+          async refreshTokens() {
+            try {
+              const tokens = await this.request(this.config.iamBaseUrl, "/auth/refresh", {
+                method: "POST",
+                auth: false,
+                headers: {
+                  Authorization: `Bearer ${this.refreshToken}`,
+                },
+              });
+              this.accessToken = tokens?.access_token || "";
+              this.refreshToken = tokens?.refresh_token || "";
+              this.setNotice("success", "Токены обновлены.");
+            } catch (error) {
+              this.setNotice("error", error.message);
+            }
+          },
+          async logout() {
+            try {
+              await this.request(this.config.iamBaseUrl, "/auth/logout", {
+                method: "POST",
+                body: {
+                  access_token: this.accessToken,
+                  refresh_token: this.refreshToken,
+                },
+              });
+              this.accessToken = "";
+              this.refreshToken = "";
+              this.setNotice("success", "Logout выполнен, локальные токены очищены.");
+            } catch (error) {
+              this.setNotice("error", error.message);
+            }
+          },
+          deviceBody(mode) {
+            const body = {};
+            const fields = ["tenantId", "type", "name", "state"];
+            for (const field of fields) {
+              const value = this.deviceForm[field];
+              if (mode !== "patch" || value !== "") body[field] = value;
+            }
+            if (mode !== "patch" || this.deviceForm.status !== "") {
+              body.status = this.deviceForm.status === true || this.deviceForm.status === "true";
+            }
+            return body;
+          },
+          async loadDevices() {
+            try {
+              const query = this.tenantId ? `?tenantId=${encodeURIComponent(this.tenantId)}` : "";
+              const devices = await this.request(this.config.devicesBaseUrl, `/devices${query}`);
+              this.devices = Array.isArray(devices) ? devices : [];
+              this.setNotice("success", `Загружено устройств: ${this.devices.length}.`);
+            } catch (error) {
+              this.setNotice("error", error.message);
+            }
+          },
+          async saveDevice(mode) {
+            try {
+              const isCreate = mode === "create";
+              if (!isCreate && !this.deviceForm.id) {
+                throw new Error("Для update/patch нужен device id.");
+              }
+              const method = isCreate ? "POST" : mode === "update" ? "PUT" : "PATCH";
+              const path = isCreate
+                ? "/devices"
+                : `/devices/${encodeURIComponent(this.deviceForm.id)}`;
+              const device = await this.request(this.config.devicesBaseUrl, path, {
+                method,
+                body: this.deviceBody(mode),
+              });
+              this.setNotice("success", `Device ${mode} выполнен.`);
+              if (device?.id) this.selectDevice(device);
+              await this.loadDevices();
+            } catch (error) {
+              this.setNotice("error", error.message);
+            }
+          },
+          selectDevice(device) {
+            this.deviceForm = {
+              id: device.id || "",
+              tenantId: device.tenantId || this.tenantId || "",
+              type: device.type || "",
+              name: device.name || "",
+              status: Boolean(device.status),
+              state: device.state || "",
+            };
+            this.telemetry.deviceId = device.id || "";
+            this.scenarioQuery.deviceId = device.id || "";
+          },
+          resetDeviceForm() {
+            this.deviceForm = {
+              id: "",
+              tenantId: this.tenantId || "",
+              type: "thermostat",
+              name: "Living room thermostat",
+              status: true,
+              state: "idle",
+            };
+          },
+          async loadScenarios() {
+            try {
+              const params = new URLSearchParams();
+              if (this.scenarioQuery.tenantId) params.set("tenantId", this.scenarioQuery.tenantId);
+              if (this.scenarioQuery.deviceId) params.set("deviceId", this.scenarioQuery.deviceId);
+              const suffix = params.toString() ? `?${params.toString()}` : "";
+              const scenarios = await this.request(this.config.devicesBaseUrl, `/scenarios${suffix}`);
+              this.scenarios = Array.isArray(scenarios) ? scenarios : [];
+              this.setNotice("success", `Загружено сценариев: ${this.scenarios.length}.`);
+            } catch (error) {
+              this.setNotice("error", error.message);
+            }
+          },
+          async sendTelemetry() {
+            try {
+              if (!this.telemetry.deviceId || this.telemetry.value === "") {
+                throw new Error("Нужны deviceId и value.");
+              }
+              const path = `/telemetry/${encodeURIComponent(this.telemetry.deviceId)}/${encodeURIComponent(
+                this.telemetry.value,
+              )}`;
+              await this.request(this.config.telemetryBaseUrl, path, {
+                method: "POST",
+                auth: false,
+              });
+              this.setNotice("success", "Telemetry value отправлен.");
+            } catch (error) {
+              this.setNotice("error", error.message);
+            }
+          },
+        },
+      }).mount("#app");
+    </script>
+  </body>
+</html>

@@ -1,0 +1,103 @@
+@startuml ER_Diagram
+
+' State: to-be
+' Scope: ER Diagram for sprint 1 task 3
+' Evidence: user-provided ER description for UsersDB, DevicesDB, and TelemetryDB
+
+title ER Diagram - Smart Home Databases
+
+hide circle
+skinparam linetype ortho
+skinparam packageStyle rectangle
+
+package "UsersDB for IAM" as UsersDB {
+    entity "User" as user {
+        * user_id : uuid <<PK>>
+        --
+        * name : varchar
+        * email : varchar
+        * password : varchar
+    }
+
+    entity "UserLog" as user_log {
+        * log_id : uuid <<PK>>
+        --
+        * user_id : uuid <<FK>>
+        * occured_at : datetime
+        action : varchar
+    }
+
+    entity "Tenants" as tenants {
+        * tenant_id : uuid <<PK>>
+        --
+        * user_id : uuid <<FK>>
+        * tenant_name : varchar
+    }
+}
+
+package "DevicesDB for Device Management" as DevicesDB {
+    entity "Devices" as devices {
+        * device_id : uuid <<PK>>
+        --
+        * tenant_id : uuid <<FK>>
+        * name : varchar
+        * type : varchar
+        * status : boolean
+        * state : varchar
+    }
+
+    entity "Scenario" as scenario {
+        * scenario_id : uuid <<PK>>
+        --
+        * device_id : uuid <<FK>>
+        * trigger_id : uuid <<FK>>
+        * state : varchar
+        * status : boolean
+    }
+
+    entity "Trigger" as trigger {
+        * trigger_id : uuid <<PK>>
+        --
+        * device_id : uuid <<FK>>
+        * type : varchar
+        * value : numeric
+    }
+
+    entity "ChangeLog" as change_log {
+        * log_id : uuid <<PK>>
+        --
+        * entity_id : uuid
+        * changed_at : datetime
+        * old_data : json
+        * new_data : json
+        * diff : json
+    }
+}
+
+package "TelemetryDB for Telemetry" as TelemetryDB {
+    entity "Telemetry" as telemetry {
+        * device_id : uuid <<PK, FK>>
+        * occured_at : datetime <<PK>>
+        --
+        * value : numeric
+    }
+}
+
+user ||--o{ user_log : "has"
+user ||--o{ tenants : "owns"
+tenants ||--o{ devices : "contains"
+devices ||--o{ trigger : "has"
+devices ||--o{ scenario : "has"
+trigger ||--o{ scenario : "activates"
+devices ||--o{ telemetry : "produces"
+
+devices ||..o{ change_log : "audited by entity_id"
+scenario ||..o{ change_log : "audited by entity_id"
+trigger ||..o{ change_log : "audited by entity_id"
+
+note right of change_log
+  entity_id stores the uuid of
+  the changed DevicesDB entities.
+end note
+
+@enduml

@@ -1,0 +1,35 @@
+@startuml C4_Component_Telemetry
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+' State: to-be
+' Scope: C4 Component Diagram for Telemetry
+' Evidence: user-provided component description for sprint 1 task 2
+
+LAYOUT_WITH_LEGEND()
+
+title C4 Component Diagram - Telemetry
+
+Container_Ext(module_device, "Модуль", "Device", "Модуль умного дома")
+Container_Ext(devices_service, "Device Management Service", "System", "Сервис устройств и сценариев")
+ContainerQueue_Ext(message_broker, "Message Broker", "NATS", "Брокер сообщений")
+ContainerDb_Ext(database, "Database", "PostgreSQL", "СУБД, 1 микросервис 1 БД")
+
+Container_Boundary(telemetry_container, "Telemetry") {
+    Component(api, "API", "Gin", "HTTP API для приёма телеметрии")
+    Component(message_handler, "Message Handler", "nats.go", "Получение событий из брокера сообщений")
+    Component(messages_service, "Messages Service", "nats.go", "Отправка событий в брокер сообщений")
+    Component(telemetry_service, "Telemetry Service", "Go", "Сохранение телеметрии")
+    Component(telemetry_repository, "Telemetry Repository", "pgx", "Сохранение телеметрии")
+}
+
+Rel(module_device, api, "Отправляет данные телеметрии", "JSON/HTTP")
+Rel(api, telemetry_service, "Добавляет данные телеметрии через")
+Rel(message_broker, message_handler, "Передает события об изменении триггера из Device Management")
+Rel(message_handler, telemetry_service, "Обновляет триггеры телеметрии")
+Rel(telemetry_service, messages_service, "Отправляет события о срабатывании триггера для Device Management через")
+Rel(telemetry_service, devices_service, "Получение данных о тригерах при запуске", "JSON/HTTP")
+Rel(messages_service, message_broker, "Публикует события")
+Rel(telemetry_service, telemetry_repository, "Сохраняет данные телеметрии батчами")
+Rel(telemetry_repository, database, "Записывает данные телеметрии")
+
+@enduml

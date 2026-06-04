@@ -1,0 +1,25 @@
+@startuml C4_Context
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+' State: as-is
+' Scope: C4 Context Diagram for the Тёплый дом heating control system
+' Evidence: user-provided updated system and group descriptions for sprint 1 task 1
+
+LAYOUT_WITH_LEGEND()
+
+title C4 Context Diagram - Тёплый дом
+
+Person_Ext(user, "Пользователь", "Пользователь системы получает данные о температуре в доме")
+
+Enterprise_Boundary(warmhouse_enterprise, "Тёплый дом") {
+    Person(installer, "Монтажник", "Специалист по подключению и настройке оборудования")
+
+    Boundary(heating_management_domain, "Управление отоплением", "Domain") {
+        System(warmhouse, "Тёплый дом", "Система управления отоплением в доме\nВключает модули управления отоплением дома, внешние для монолитного приложения")
+    }
+}
+
+Rel(user, warmhouse, "Управляет температурой в доме через")
+Rel(installer, warmhouse, "Подключает модули управления отоплением и датчики к")
+
+@enduml

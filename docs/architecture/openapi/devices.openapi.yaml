@@ -1,0 +1,292 @@
+openapi: 3.0.3
+info:
+  title: Device Management API
+  version: 1.0.0
+  description: API сервиса управления устройствами.
+servers:
+  - url: http://localhost:8081
+    description: Local Device Management service
+tags:
+  - name: Devices
+    description: Управление устройствами
+paths:
+  /devices:
+    post:
+      tags:
+        - Devices
+      summary: Добавление устройства
+      description: В заголовке Authorization передается access token в формате `Bearer <access_token>`.
+      operationId: createDevice
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeviceRequestBody"
+            examples:
+              device:
+                value:
+                  tenantId: 6fca6d30-8f6d-4e74-9e17-4dece9a4438d
+                  type: thermostat
+                  name: Living room thermostat
+                  status: true
+                  state: heating
+      responses:
+        "201":
+          description: Успешное добавление
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeviceResponseBody"
+              examples:
+                created:
+                  value:
+                    id: 4d6efca4-a4bd-4c52-9d73-02b88da09d95
+                    tenantId: 6fca6d30-8f6d-4e74-9e17-4dece9a4438d
+                    type: thermostat
+                    name: Living room thermostat
+                    status: true
+                    state: heating
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /devices/{id}:
+    put:
+      tags:
+        - Devices
+      summary: Обновление устройства
+      description: В заголовке Authorization передается access token в формате `Bearer <access_token>`.
+      operationId: updateDevice
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/DeviceId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeviceRequestBody"
+            examples:
+              device:
+                value:
+                  tenantId: 6fca6d30-8f6d-4e74-9e17-4dece9a4438d
+                  type: thermostat
+                  name: Living room thermostat
+                  status: true
+                  state: idle
+      responses:
+        "200":
+          description: Успешное обновление
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeviceResponseBody"
+              examples:
+                updated:
+                  value:
+                    id: 4d6efca4-a4bd-4c52-9d73-02b88da09d95
+                    tenantId: 6fca6d30-8f6d-4e74-9e17-4dece9a4438d
+                    type: thermostat
+                    name: Living room thermostat
+                    status: true
+                    state: idle
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/DeviceNotFound"
+    patch:
+      tags:
+        - Devices
+      summary: Частичное изменение устройства
+      description: В заголовке Authorization передается access token в формате `Bearer <access_token>`.
+      operationId: patchDevice
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/DeviceId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DevicePatchBody"
+            examples:
+              stateChange:
+                value:
+                  status: true
+                  state: heating
+      responses:
+        "200":
+          description: Успешное изменение
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeviceResponseBody"
+              examples:
+                patched:
+                  value:
+                    id: 4d6efca4-a4bd-4c52-9d73-02b88da09d95
+                    tenantId: 6fca6d30-8f6d-4e74-9e17-4dece9a4438d
+                    type: thermostat
+                    name: Living room thermostat
+                    status: true
+                    state: heating
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/DeviceNotFound"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access token в заголовке Authorization в формате `Bearer <access_token>`.
+  parameters:
+    DeviceId:
+      name: id
+      in: path
+      required: true
+      description: Идентификатор устройства.
+      schema:
+        type: string
+        format: uuid
+      example: 4d6efca4-a4bd-4c52-9d73-02b88da09d95
+  schemas:
+    DeviceRequestBody:
+      type: object
+      required:
+        - tenantId
+        - type
+        - name
+        - status
+        - state
+      properties:
+        tenantId:
+          type: string
+          format: uuid
+        type:
+          type: string
+        name:
+          type: string
+        status:
+          type: boolean
+        state:
+          type: string
+    DevicePatchBody:
+      type: object
+      minProperties: 1
+      properties:
+        tenantId:
+          type: string
+          format: uuid
+        type:
+          type: string
+        name:
+          type: string
+        status:
+          type: boolean
+        state:
+          type: string
+    DeviceResponseBody:
+      type: object
+      required:
+        - id
+        - tenantId
+        - type
+        - name
+        - status
+        - state
+      properties:
+        id:
+          type: string
+          format: uuid
+        tenantId:
+          type: string
+          format: uuid
+        type:
+          type: string
+        name:
+          type: string
+        status:
+          type: boolean
+        state:
+          type: string
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+  responses:
+    BadRequest:
+      description: Кривое тело запроса
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          examples:
+            badRequest:
+              value:
+                error:
+                  code: bad_request
+                  message: Кривое тело запроса
+    Unauthorized:
+      description: Не авторизован
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          examples:
+            unauthorized:
+              value:
+                error:
+                  code: unauthorized
+                  message: Не авторизован
+    Forbidden:
+      description: Нельзя добавить
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          examples:
+            forbidden:
+              value:
+                error:
+                  code: forbidden
+                  message: Нельзя добавить
+    DeviceNotFound:
+      description: Девайс не найден
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          examples:
+            deviceNotFound:
+              value:
+                error:
+                  code: device_not_found
+                  message: Девайс не найден
