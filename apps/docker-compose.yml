@@ -1,55 +1,116 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: smarthome-postgres
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     ports:
       - "5432:5432"
     volumes:
-      - ./smart_home/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./multiple-databases.sql:/docker-entrypoint-initdb.d/multiple-databases.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U \"postgres\" -d \"smarthome\""]
+      test: ["CMD-SHELL", "pg_isready -U \"postgres\""]
       interval: 5s
       timeout: 5s
       retries: 10
     networks:
       - smarthome-network
 
-  temperature-api:
-    build:
-      context: ./temperature
-      dockerfile: Dockerfile
-    container_name: temperature-api
+  nats:
+    image: nats:2-alpine
+    command: ["-m", "8222"]
     ports:
-      - "8081:8081"
+      - "4222:4222"
+      - "8222:8222"
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:8222/healthz || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
     networks:
       - smarthome-network
 
-  app:
+  iam:
     build:
-      context: ./smart_home
+      context: .
       dockerfile: Dockerfile
-    container_name: smarthome-app
+      args:
+        - SERVICE=iam
     depends_on:
       postgres:
         condition: service_healthy
-      temperature-api:
-        condition: service_started
     environment:
-      - DATABASE_URL=postgres://postgres:postgres@postgres:5432/smarthome
-      - TEMPERATURE_API_URL=http://temperature-api:8081
+      - DATABASE_URL=postgres://postgres:postgres@postgres:5432/users
     ports:
       - "8080:8080"
     restart: unless-stopped
     networks:
       - smarthome-network
 
-volumes:
-  postgres_data:
+  devices:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        - SERVICE=devices
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    environment:
+      - DATABASE_URL=postgres://postgres:postgres@postgres:5432/devices
+      - NATS_URL=nats:4222
+      - IAM_VALIDATE_URL=http://iam:8080/auth/validate
+    ports:
+      - "8081:8081"
+    restart: unless-stopped
+    networks:
+      - smarthome-network
+
+  telemetry:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        - SERVICE=telemetry
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    environment:
+      - DATABASE_URL=postgres://postgres:postgres@postgres:5432/telemetry
+      - NATS_URL=nats:4222
+      - DEVICES_TRIGGERS_URL=http://devices:8081/internal/triggers
+    ports:
+      - "8082:8082"
+    restart: unless-stopped
+    networks:
+      - smarthome-network
+
+  ui:
+    build:
+      context: ./ui
+      dockerfile: Dockerfile
+    depends_on:
+      iam:
+        condition: service_started
+      devices:
+        condition: service_started
+      telemetry:
+        condition: service_started
+    ports:
+      - "80:80"
+    restart: unless-stopped
+    networks:
+      - smarthome-network
 
 networks:
   smarthome-network:
     driver: bridge
+
+volumes:
+  postgres_data:
